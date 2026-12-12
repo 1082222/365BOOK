@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #F2F3F7;
+    color: #0F172A;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #F2F3F7;
+    color: #0F172A;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide horizontal scrollbar on filter strips while preserving scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom sleek light scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #E2E8F0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #94A3B8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748B;
+}
+
+/* Animated withdrawal confirmation checkmark */
+@keyframes tick-circle-draw {
+  0% {
+    stroke-dashoffset: 252;
+    opacity: 0.3;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes tick-check-draw {
+  0% {
+    stroke-dashoffset: 80;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes tick-ring-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.animate-tick-circle {
+  stroke-dasharray: 252;
+  stroke-dashoffset: 252;
+  animation: tick-circle-draw 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-tick-check {
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: tick-check-draw 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+}
+
+.animate-tick-ring {
+  animation: tick-ring-pulse 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.3s 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tick-circle,
+  .animate-tick-check,
+  .animate-tick-ring {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
