@@ -5,7 +5,7 @@ import type {
   CricketMarket,
   CricketMatch,
   TeamSide,
-} from '../src/types';
+} from '../src/types.ts';
 
 export function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;

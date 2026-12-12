@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import type {
   AdminOverviewStats,
   BetSelection,
@@ -10,7 +10,7 @@ import type {
   MarketResultStatus,
   PayoutMethod,
   WithdrawalRequest,
-} from './src/types';
+} from './src/types.ts';
 import {
   computeMarketSettlement,
   createRateLimiter,
@@ -28,8 +28,8 @@ import {
   validateRegistrationInput,
   validateStructuredWithdrawal,
   verifyPassword,
-} from './server/bettingEngine';
-import { buildDefaultMarkets, db, type StoredUser } from './server/store';
+} from './server/bettingEngine.ts';
+import { buildDefaultMarkets, db, type StoredUser } from './server/store.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -269,6 +269,10 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
+  });
+
+  app.get(['/api/health', '/healthz'], (_req, res) => {
+    res.json({ ok: true });
   });
 
   // --- REAL-TIME UPDATE STREAM (no PII — broadcasts version ticks only) ---
@@ -1976,14 +1980,21 @@ async function startServer() {
   });
 
   // --- VITE / STATIC FRONTEND SERVING ---
-  if (process.env.NODE_ENV === 'production') {
-    const distDir = path.resolve(process.cwd(), 'dist');
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const hasDistBuild = fs.existsSync(path.join(distDir, 'index.html'));
+  const isTsxDev = process.execArgv.some((arg) => arg.includes('tsx'));
+  const serveStatic =
+    process.env.NODE_ENV === 'production' ||
+    (!isTsxDev && process.env.DISABLE_HMR !== 'true' && hasDistBuild);
+
+  if (serveStatic && hasDistBuild) {
     app.use(express.static(distDir));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) return next();
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1991,12 +2002,23 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
+  // Graceful error handler for malformed JSON or unexpected route errors
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled request error:', err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api/')) {
+      res.status(400).json({ error: 'Invalid request payload or server error.' });
+      return;
+    }
+    res.status(500).send('Internal Server Error');
+  });
+
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`CreaseLine server listening on http://0.0.0.0:${PORT}`);
+    console.log(`365BOOK server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start CreaseLine server:', err);
+  console.error('Failed to start 365BOOK server:', err);
   process.exit(1);
 });

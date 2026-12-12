@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   AnnouncementItem,
@@ -12,7 +13,7 @@ import type {
   UserProfile,
   WalletTransaction,
   WithdrawalRequest,
-} from '../src/types';
+} from '../src/types.ts';
 import {
   generatePaymentRef,
   generateTxnId,
@@ -22,7 +23,7 @@ import {
   maskUpiDetails,
   roundCurrency,
   verifyPassword,
-} from './bettingEngine';
+} from './bettingEngine.ts';
 
 export interface StoredUser extends UserProfile {
   passwordHash: string;
@@ -44,8 +45,8 @@ export interface DatabaseState {
   supportTickets: SupportTicket[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
-const DB_FILE = path.join(DATA_DIR, 'creaseline-db.json');
+let DATA_DIR = path.resolve(process.cwd(), '.data');
+let DB_FILE = path.join(DATA_DIR, 'creaseline-db.json');
 
 export function buildSecondInningsFancyMarkets(
   matchId: string,
@@ -973,10 +974,25 @@ class TransactionalStore {
   }
 
   private persistSync(data: DatabaseState): void {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmpFile = `${DB_FILE}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(tmpFile, DB_FILE);
+    const writeToDir = (dir: string, file: string) => {
+      fs.mkdirSync(dir, { recursive: true });
+      const tmpFile = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+      fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), 'utf8');
+      fs.renameSync(tmpFile, file);
+    };
+    try {
+      writeToDir(DATA_DIR, DB_FILE);
+    } catch {
+      const fallbackDir = path.join(os.tmpdir(), '365book-data');
+      const fallbackFile = path.join(fallbackDir, 'creaseline-db.json');
+      try {
+        writeToDir(fallbackDir, fallbackFile);
+        DATA_DIR = fallbackDir;
+        DB_FILE = fallbackFile;
+      } catch (fallbackErr) {
+        console.error('Unable to persist store to disk; continuing in memory:', fallbackErr);
+      }
+    }
   }
 
   public getSnapshot(): DatabaseState {

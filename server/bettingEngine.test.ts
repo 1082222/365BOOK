@@ -14,8 +14,8 @@ import {
   validateStructuredWithdrawal,
   validateWithdrawalInput,
   verifyPassword,
-} from './bettingEngine';
-import type { BetRecord, CricketMarket, CricketMatch } from '../src/types';
+} from './bettingEngine.ts';
+import type { BetRecord, CricketMarket, CricketMatch } from '../src/types.ts';
 
 function makeMarket(overrides: Partial<CricketMarket> = {}): CricketMarket {
   return {
